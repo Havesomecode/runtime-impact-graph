@@ -297,6 +297,14 @@ export class Graph {
       this.#metadataSchema,
       this.#metadataSalt,
     );
+    if (
+      descriptor.kind === 'custom' &&
+      this.#metadataSchema.customKind?.redact === 'drop'
+    ) {
+      throw new TypeError(
+        "Custom nodes require a customKind rule with redact: 'none', 'replace' or 'sha256'; the default is 'drop'.",
+      );
+    }
     validateSnapshotNodeMetadata(
       {
         id: descriptor.id,
