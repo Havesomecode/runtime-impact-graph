@@ -1,0 +1,24 @@
+name: Check PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Conventional Commit title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          pattern='^[a-z]+(\([a-zA-Z0-9._/-]+\))?!?: [^[:space:]].*$'
+          if [[ "$PR_TITLE" != *$'\n'* && "$PR_TITLE" != *$'\r'* && "$PR_TITLE" =~ $pattern ]]; then
+            exit 0
+          fi
+          printf '%s\n' 'PR title must follow Conventional Commits, e.g. feat: add graph export' >&2
+          exit 1
