@@ -1,5 +1,7 @@
 # Local benchmark methodology
 
+The benchmark writes `bench/results/local-node<major>.json` using the running Node.js major version.
+
 The checked result in [`../bench/results/local-node22.json`](../bench/results/local-node22.json)
 is a reproducible local comparison, not a production-safety claim or a supported
 latency budget.

@@ -106,6 +106,9 @@ const result = {
 
 const resultsDirectory = path.join(root, 'bench', 'results');
 await mkdir(resultsDirectory, { recursive: true });
-const resultPath = path.join(resultsDirectory, 'local-node22.json');
+const resultPath = path.join(
+  resultsDirectory,
+  `local-node${process.versions.node.split('.')[0]}.json`,
+);
 await writeFile(resultPath, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
 process.stdout.write(`Wrote ${path.relative(root, resultPath)}\n`);
