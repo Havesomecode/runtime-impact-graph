@@ -402,6 +402,75 @@ describe('package foundation', () => {
     assert.match(String(metadata?.secret), /^[0-9a-f]{64}$/);
   });
 
+  it('explains why a dropped customKind cannot describe a custom node', () => {
+    for (const redact of [undefined, 'drop'] as const) {
+      const graph = createGraph({
+        metadataSchema: {
+          customKind: {
+            type: 'string',
+            mode: 'constant',
+            ...(redact === undefined ? {} : { redact }),
+          },
+        },
+      });
+      graph.run(() => {
+        assert.throws(
+          () =>
+            graph.observe({
+              id: 'custom:plugin',
+              kind: 'custom',
+              label: 'Plugin',
+              metadata: { customKind: 'private-value' },
+            }),
+          (error: unknown) =>
+            error instanceof TypeError &&
+            /customKind.*redact: 'none'.*'replace'.*'sha256'/u.test(
+              error.message,
+            ) &&
+            !error.message.includes('private-value'),
+        );
+        graph.observe({
+          id: 'resource:plugin',
+          kind: 'resource',
+          label: 'Plugin resource',
+          metadata: { customKind: 'private-value' },
+        });
+      });
+      assert.equal(graph.snapshot().nodes.length, 1);
+      assert.deepEqual(graph.snapshot().nodes[0]?.metadata, {});
+      assert.doesNotMatch(toCanonicalJson(graph.snapshot()), /private-value/u);
+    }
+  });
+
+  it('accepts all retaining customKind redaction modes', () => {
+    for (const redact of ['none', 'replace', 'sha256'] as const) {
+      const graph = createGraph({
+        metadataSalt: 'fixture-salt',
+        metadataSchema: {
+          customKind: { type: 'string', mode: 'constant', redact },
+        },
+      });
+      graph.run(() =>
+        graph.observe({
+          id: 'custom:plugin',
+          kind: 'custom',
+          label: 'Plugin',
+          metadata: { customKind: 'plugin-value' },
+        }),
+      );
+      const value = graph.snapshot().nodes[0]?.metadata.customKind;
+      if (redact === 'sha256') {
+        assert.match(String(value), /^[0-9a-f]{64}$/u);
+      } else {
+        assert.equal(value, redact === 'none' ? 'plugin-value' : '[REDACTED]');
+      }
+      if (redact !== 'none') {
+        assert.doesNotMatch(toCanonicalJson(graph.snapshot()), /plugin-value/u);
+      }
+      assert.deepEqual(mergeSnapshots([graph.snapshot()]), graph.snapshot());
+    }
+  });
+
   it('merges compatible snapshots by summing observation counts', () => {
     const first = createGraph({ metadataSchema: {} });
     const second = createGraph({ metadataSchema: {} });
