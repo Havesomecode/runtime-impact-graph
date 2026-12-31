@@ -60,8 +60,27 @@ const loader = {
 ```
 
 Supported kinds are `route`, `capability`, `loader`, `resource`, `derived`, and
-`custom`. A `custom` node also needs a declared constant `customKind` metadata
-rule.
+`custom`. A `custom` node also needs a declared constant string `customKind`
+metadata rule that retains a value: set `redact` to `'none'`, `'replace'`, or
+`'sha256'`. The default `'drop'` removes the required value, so it cannot be
+used for a custom node. Use `'none'` only for reviewed, non-sensitive values;
+`'sha256'` also requires a non-empty `metadataSalt`.
+
+```ts
+const graph = createGraph({
+  metadataSchema: {
+    customKind: { type: 'string', mode: 'constant', redact: 'replace' },
+  },
+});
+graph.run(() =>
+  graph.observe({
+    id: 'custom:plugin',
+    kind: 'custom',
+    label: 'Plugin',
+    metadata: { customKind: 'plugin' },
+  }),
+);
+```
 
 IDs are consumer-owned stable names. Do not use request IDs, account IDs,
 parameterized URLs, timestamps, generated keys, or values copied from payloads.
