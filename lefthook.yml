@@ -6,10 +6,25 @@ commit-msg:
         @commitlint/config-conventional@21.3.0 commitlint --edit {1}
 pre-commit:
   jobs:
+    - name: prettier
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
     - name: eslint
-      glob: '*.{js,mjs,ts}'
-      run: npx eslint {staged_files}
+      glob: '*.{js,mjs,cjs,ts}'
+      run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+    - name: typecheck
+      glob: '*.{ts,json}'
+      run: npm run typecheck
+    - name: actionlint
+      glob: '.github/workflows/*.{yml,yaml}'
+      run: uvx --from actionlint-py==1.7.12.25 actionlint
 pre-push:
   jobs:
+    - name: prettier
+      run: npm run format:check
     - name: eslint
       run: npm run lint
+    - name: typecheck
+      run: npm run typecheck
+    - name: actionlint
+      run: uvx --from actionlint-py==1.7.12.25 actionlint
